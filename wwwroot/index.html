@@ -8,6 +8,8 @@
 body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;background:#000;color:#0f0;font:16px monospace}
 canvas{width:min(800px,100vw);border:1px solid #0f0}
 input{width:min(800px,90vw);accent-color:#0f0}
+a{color:#0f0}
+audio{width:min(800px,90vw)}
 button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
 </style>
 </head>
@@ -15,18 +17,25 @@ button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px soli
 <canvas id="c" width="800" height="560"></canvas>
 <output id="o">440 Hz</output>
 <input id="f" type="range" min="20" max="2000" value="440">
-<div><button id="w">sine</button><button id="p">play</button><button id="mic">mic</button></div>
+<div><button id="w">sine</button><button id="p">play</button><button id="mic">mic</button><button id="rec">rec</button></div>
+<audio id="pl" controls hidden></audio>
+<a id="dl" hidden>download recording</a>
 <script>
-const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),N=48,C=160,d=new Float32Array(4096),q=new Uint8Array(2048),H=[];let a,s,g,n,m;
+const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),N=48,C=160,d=new Float32Array(4096),q=new Uint8Array(2048),H=[];let a,s,g,n,m,R;
 const init=()=>{if(a)return;a=new AudioContext();g=a.createGain();g.gain.value=.2;n=a.createAnalyser();n.fftSize=4096;g.connect(a.destination);g.connect(n)};
 f.oninput=()=>{o.value=f.value+' Hz';if(s)s.frequency.value=f.value};
 w.onclick=()=>{w.textContent=W[(W.indexOf(w.textContent)+1)%4];if(s)s.type=w.textContent};
 p.onclick=()=>{
   if(s){s.stop();s=null;p.textContent='play';return}
   init();s=a.createOscillator();s.type=w.textContent;s.frequency.value=f.value;s.connect(g);s.start();p.textContent='stop'};
+const micOn=async()=>{init();m=a.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({audio:true}));m.connect(n);mic.textContent='mic off'};
 mic.onclick=async()=>{
-  init();if(m){m.mediaStream.getTracks().forEach(t=>t.stop());m.disconnect();m=null;mic.textContent='mic';return}
-  m=a.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({audio:true}));m.connect(n);mic.textContent='mic off'};
+  if(!m)return micOn();if(R)rec.onclick();m.mediaStream.getTracks().forEach(t=>t.stop());m.disconnect();m=null;mic.textContent='mic'};
+rec.onclick=async()=>{
+  if(R){R.stop();R=null;rec.textContent='rec';return}
+  if(!m)await micOn();const ch=[];R=new MediaRecorder(m.mediaStream);R.ondataavailable=e=>ch.push(e.data);
+  R.onstop=()=>{const b=new Blob(ch,{type:ch[0]?.type}),u=URL.createObjectURL(b);pl.src=u;dl.href=u;dl.download='recording.'+(b.type.includes('mp4')?'m4a':'webm');pl.hidden=dl.hidden=false};
+  R.start();rec.textContent='stop rec'};
 (function r(){
   const row=new Uint8Array(C);
   if(n){n.getFloatTimeDomainData(d);n.getByteFrequencyData(q);for(let j=0;j<C;j++)row[j]=q[Math.min(2047,Math.round(20*1000**(j/(C-1))*4096/a.sampleRate))]}
