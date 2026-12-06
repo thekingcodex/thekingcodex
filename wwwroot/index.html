@@ -10,6 +10,9 @@ canvas{width:min(800px,100vw);border:1px solid #0f0}
 input{width:min(800px,90vw);accent-color:#0f0}
 a{color:#0f0}
 audio{width:min(800px,90vw)}
+#k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;width:min(800px,92vw)}
+label{display:grid;font-size:12px;text-align:left}
+#k input{width:100%}
 button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
 </style>
 </head>
@@ -18,16 +21,42 @@ button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px soli
 <output id="o">440 Hz</output>
 <input id="f" type="range" min="20" max="2000" value="440">
 <div><button id="w">sine</button><button id="p">play</button><button id="mic">mic</button><button id="rec">rec</button></div>
+<div><button id="ft">lowpass</button><button id="lt">lfo pitch</button></div>
+<div id="k"></div>
 <audio id="pl" controls hidden></audio>
 <a id="dl" hidden>download recording</a>
 <script>
-const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),N=48,C=160,d=new Float32Array(4096),q=new Uint8Array(2048),H=[];let a,s,g,n,m,R;
-const init=()=>{if(a)return;a=new AudioContext();g=a.createGain();g.gain.value=.2;n=a.createAnalyser();n.fftSize=4096;g.connect(a.destination);g.connect(n)};
-f.oninput=()=>{o.value=f.value+' Hz';if(s)s.frequency.value=f.value};
-w.onclick=()=>{w.textContent=W[(W.indexOf(w.textContent)+1)%4];if(s)s.type=w.textContent};
-p.onclick=()=>{
-  if(s){s.stop();s=null;p.textContent='play';return}
-  init();s=a.createOscillator();s.type=w.textContent;s.frequency.value=f.value;s.connect(g);s.start();p.textContent='stop'};
+const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),N=48,C=160,d=new Float32Array(4096),q=new Uint8Array(2048),H=[],
+S=[['vol','volume',0,1,.01,.2],['o2','osc 2',0,1,.01,0],['dt','detune cents',0,100,1,7],['nz','noise',0,1,.01,0],['cut','cutoff Hz',0,1,.001,1,v=>Math.round(20*1000**v)],['res','resonance',0,20,.1,1],
+['at','attack s',0,2,.01,.01],['de','decay s',0,2,.01,.2],['su','sustain',0,1,.01,.8],['re','release s',0,3,.01,.3],['lr','lfo Hz',0,20,.1,5],['ld','lfo depth',0,1,.01,0],
+['dly','delay s',0,1,.01,.3],['fbk','feedback',0,.9,.01,.4],['dw','delay mix',0,1,.01,0],['rw','reverb mix',0,1,.01,0]];
+let a,s,n,m,R,mv,fl,env,tg,dl,fb,dwg,rwg,lfo,lg,og2,ng,nb,pk=.05;
+k.innerHTML=S.map(([i,l,lo,hi,st,v])=>`<label>${l} <b></b><input id="_${i}" type="range" min="${lo}" max="${hi}" step="${st}" value="${v}"></label>`).join('');
+const V=i=>{const e=S.find(z=>z[0]==i),r=+document.getElementById('_'+i).value;return e[6]?e[6](r):r},
+G=v=>{const g=a.createGain();g.gain.value=v;return g},
+B=f=>{const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),z=b.getChannelData(0);for(let i=0;i<z.length;i++)z[i]=f(i/z.length);return b};
+const init=()=>{if(a)return;a=new AudioContext();n=a.createAnalyser();n.fftSize=4096;mv=G(0);mv.connect(a.destination);mv.connect(n);
+  fl=a.createBiquadFilter();env=G(0);tg=G(1);fl.connect(env).connect(tg).connect(mv);
+  dl=a.createDelay(1);fb=G(0);dwg=G(0);tg.connect(dl);dl.connect(fb).connect(dl);dl.connect(dwg).connect(mv);
+  const cv=a.createConvolver();cv.buffer=B(t=>(Math.random()*2-1)*(1-t)**3);rwg=G(0);tg.connect(cv).connect(rwg).connect(mv);
+  nb=B(()=>Math.random()*2-1);og2=G(0);ng=G(0);og2.connect(fl);ng.connect(fl);lfo=a.createOscillator();lg=G(0);lfo.connect(lg);lfo.start()};
+const u=()=>{S.forEach(([i])=>document.getElementById('_'+i).previousSibling.textContent=V(i));if(!a)return;
+  mv.gain.value=V('vol');og2.gain.value=V('o2');ng.gain.value=V('nz');fl.type=ft.textContent;fl.frequency.value=V('cut');fl.Q.value=V('res');
+  dl.delayTime.value=V('dly');fb.gain.value=V('fbk');dwg.gain.value=V('dw');rwg.gain.value=V('rw');lfo.frequency.value=V('lr');if(s)s[1].detune.value=V('dt');
+  lg.disconnect();const t=lt.textContent.slice(4),D=V('ld');
+  if(t=='pitch'){lg.gain.value=D*1200;if(s)s.slice(0,2).forEach(z=>lg.connect(z.detune))}
+  else if(t=='filter'){lg.gain.value=D*V('cut');lg.connect(fl.frequency)}
+  else{lg.gain.value=D/2;lg.connect(tg.gain)}};
+k.oninput=u;u();
+const cyc=(b,L,f)=>b.onclick=()=>{b.textContent=L[(L.indexOf(b.textContent)+1)%L.length];f&&f();u()};
+cyc(ft,['lowpass','highpass','bandpass']);cyc(lt,['lfo pitch','lfo filter','lfo volume']);
+cyc(w,W,()=>s&&s.slice(0,2).forEach(z=>z.type=w.textContent));
+f.oninput=()=>{o.value=f.value+' Hz';if(s)s.slice(0,2).forEach(z=>z.frequency.value=f.value)};
+p.onclick=()=>{init();const t=a.currentTime,e=env.gain;e.cancelScheduledValues(t);e.setValueAtTime(e.value,t);
+  if(s){const r=V('re');e.setTargetAtTime(0,t,r/5+.001);s.forEach(z=>z.stop(t+r+.05));s=null;p.textContent='play';return}
+  s=[0,1].map(i=>{const z=a.createOscillator();z.type=w.textContent;z.frequency.value=f.value;z.connect(i?og2:fl);return z});
+  const b=a.createBufferSource();b.buffer=nb;b.loop=true;b.connect(ng);s.push(b);s.forEach(z=>z.start());u();
+  const A=t+V('at')+.001;e.linearRampToValueAtTime(1,A);e.setTargetAtTime(V('su'),A,V('de')/3+.001);p.textContent='stop'};
 const micOn=async()=>{init();m=a.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({audio:true}));m.connect(n);mic.textContent='mic off'};
 mic.onclick=async()=>{
   if(!m)return micOn();if(R)rec.onclick();m.mediaStream.getTracks().forEach(t=>t.stop());m.disconnect();m=null;mic.textContent='mic'};
@@ -48,7 +77,8 @@ rec.onclick=async()=>{
   for(const k of [100,1000,10000])x.fillText(k<1e3?k+' Hz':k/1e3+' kHz',20+760*Math.log(k/20)/Math.log(1000),420);
   let t=1;while(t<2048&&!(d[t-1]<0&&d[t]>=0))t++;if(t>=2048)t=0;
   x.strokeStyle='#0f0';x.lineWidth=2;x.shadowColor='#0f0';x.shadowBlur=8;x.beginPath();
-  for(let i=0;i<2048;i++)x.lineTo(20+i*760/2048,490-d[t+i]*300);x.stroke();x.shadowBlur=0;x.fillStyle='#000';
+  let mx=0;for(let i=0;i<2048;i++)mx=Math.max(mx,Math.abs(d[t+i]));pk=Math.max(pk*.97,mx,.05);
+  for(let i=0;i<2048;i++)x.lineTo(20+i*760/2048,490-d[t+i]*60/pk);x.stroke();x.shadowBlur=0;x.fillStyle='#000';
   requestAnimationFrame(r)})();
 </script>
 </body>
