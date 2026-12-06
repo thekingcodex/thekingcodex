@@ -17,9 +17,11 @@ svg{width:240px;shape-rendering:crispEdges}
 a,button{display:inline-block;padding:12px 16px;border:0;cursor:pointer;text-decoration:none;color:#0f380f;background:#9bbc0f;box-shadow:inset -4px -4px #8bac0f,4px 4px #000}
 a:active,button:active{box-shadow:inset 4px 4px #8bac0f}
 #w{background:#8bac0f;box-shadow:inset -4px -4px #306230,4px 4px #000}
+canvas{image-rendering:pixelated;width:320px;height:160px}
+.row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
 ul{list-style:none;padding:0;display:grid;gap:16px}
 li::before{content:'■ '}
-.box{display:grid;gap:24px;padding:24px;width:min(320px,90vw);background:#0f380f;box-shadow:0 -4px #9bbc0f,0 4px #9bbc0f,-4px 0 #9bbc0f,4px 0 #9bbc0f,8px 8px #000}
+.box{display:grid;gap:24px;padding:24px;width:min(368px,96vw);place-items:center;background:#0f380f;box-shadow:0 -4px #9bbc0f,0 4px #9bbc0f,-4px 0 #9bbc0f,4px 0 #9bbc0f,8px 8px #000}
 input{-webkit-appearance:none;appearance:none;width:100%;height:8px;background:#306230}
 input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;background:#9bbc0f;box-shadow:inset -4px -4px #8bac0f}
 input::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;background:#9bbc0f;box-shadow:inset -4px -4px #8bac0f}
@@ -43,11 +45,17 @@ input::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;backgrou
 </section>
 <section id="gen">
 <h2>PLAY</h2>
+<div class="row">
 <div class="box">
 <output id="o">440 HZ</output>
 <input id="f" type="range" min="20" max="2000" value="440">
 <button id="w">SQUARE</button>
 <button id="p">PLAY</button>
+</div>
+<div class="box">
+<canvas id="v" width="80" height="40"></canvas>
+<output id="m"></output>
+</div>
 </div>
 </section>
 <section>
@@ -67,6 +75,14 @@ p.onclick=()=>{
   if(s){s.stop();s=null;p.textContent='PLAY';return}
   a??=new AudioContext();s=a.createOscillator();const g=a.createGain();g.gain.value=.2;
   s.type=w.textContent.toLowerCase();s.frequency.value=f.value;s.connect(g).connect(a.destination);s.start();p.textContent='STOP'};
+const c=v.getContext('2d');let t=0;
+(function d(){
+  if(s)t=a.currentTime;const l=343/f.value*3779.5;m.value='WAVELENGTH '+(343/f.value).toFixed(2)+' M';
+  c.fillStyle='#0f380f';c.fillRect(0,0,80,40);c.fillStyle='#9bbc0f';let py;
+  for(let x=0;x<80;x++){const u=f.value*t-x*4/l,r=u-Math.floor(u),k=w.textContent,
+    y=20-17*(k=='SINE'?Math.sin(2*Math.PI*r):k=='SQUARE'?(r<.5?1:-1):k=='SAWTOOTH'?2*r-1:1-4*Math.abs(r-.5))|0;
+    py??=y;c.fillRect(x,Math.min(y,py),1,Math.abs(y-py)+1);py=y}
+  requestAnimationFrame(d)})();
 </script>
 </body>
 </html>
