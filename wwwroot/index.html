@@ -6,24 +6,24 @@
 <title>TONE GEN</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p/index.css">
 <style>
-:root{--b:#306230;--up:-2px -2px #4f8f46,-4px -4px #478440,-6px -6px #40783b,-8px -8px #386d36,2px 2px #1a4420,4px 4px #204c24,6px 6px #255328,8px 8px #2a5a2c;--in:inset 2px 2px #1a4420,inset 4px 4px #204c24,inset 6px 6px #255328,inset 8px 8px #2a5a2c,inset -2px -2px #4f8f46,inset -4px -4px #478440,inset -6px -6px #40783b,inset -8px -8px #386d36;--well:-2px -2px #1a4420,-4px -4px #204c24,-6px -6px #255328,-8px -8px #2a5a2c,2px 2px #4f8f46,4px 4px #478440,6px 6px #40783b,8px 8px #386d36}
-*{margin:0;box-sizing:border-box;border-radius:0;font:12px/2 'Press Start 2P',monospace;-webkit-font-smoothing:none;image-rendering:pixelated}
+:root{--b:#306230;--up:-8px -8px 16px #4f8f46,8px 8px 16px #1a4420;--in:inset 6px 6px 12px #1a4420,inset -6px -6px 12px #4f8f46}
+*{margin:0;box-sizing:border-box;font:12px/2 'Press Start 2P',monospace}
 html{scroll-behavior:smooth}
 body{background:var(--b);color:#9bbc0f;text-align:center}
 section{min-height:100vh;display:grid;place-content:center;gap:32px;padding:48px 16px}
-h1{font-size:32px;color:var(--b);text-shadow:-2px -2px #4f8f46,-4px -4px #40783b,2px 2px #1a4420,4px 4px #255328}
-h2{font-size:18px;text-shadow:2px 2px #1a4420,4px 4px #255328}
+h1{font-size:32px;color:var(--b);text-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
+h2{font-size:18px;text-shadow:2px 2px 4px #1a4420}
 svg{width:240px;shape-rendering:crispEdges}
-a,button{justify-self:center;display:inline-block;padding:12px 16px;border:0;cursor:pointer;text-decoration:none;color:#9bbc0f;background:var(--b);box-shadow:var(--up)}
+a,button{justify-self:center;padding:14px 20px;border:0;border-radius:16px;cursor:pointer;text-decoration:none;color:#9bbc0f;background:var(--b);box-shadow:var(--up)}
 a:active,button:active{box-shadow:var(--in)}
-canvas{image-rendering:pixelated;width:320px;height:160px;box-shadow:var(--well)}
+canvas{image-rendering:pixelated;width:320px;height:160px;border-radius:16px;background:var(--b);box-shadow:var(--in)}
 .row{display:flex;flex-wrap:wrap;gap:40px;justify-content:center}
-ul{list-style:none;padding:24px;display:grid;gap:16px;box-shadow:var(--in)}
-li::before{content:'■ '}
-.box{display:grid;gap:32px;padding:24px;width:min(368px,96vw);place-items:center;box-shadow:var(--up)}
-input{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:var(--b);box-shadow:inset 2px 2px #1a4420,inset 4px 4px #255328,inset -2px -2px #4f8f46,inset -4px -4px #40783b}
-input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;background:var(--b);box-shadow:-2px -2px #4f8f46,-4px -4px #40783b,2px 2px #1a4420,4px 4px #255328}
-input::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;background:var(--b);box-shadow:-2px -2px #4f8f46,-4px -4px #40783b,2px 2px #1a4420,4px 4px #255328}
+ul{list-style:none;padding:24px;border-radius:16px;display:grid;gap:16px;box-shadow:var(--in)}
+li::before{content:'● '}
+.box{display:grid;gap:32px;padding:24px;border-radius:24px;width:min(368px,96vw);place-items:center;box-shadow:var(--up)}
+input{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:8px;background:var(--b);box-shadow:inset 3px 3px 6px #1a4420,inset -3px -3px 6px #4f8f46}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--b);box-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
+input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--b);box-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
 </style>
 </head>
 <body>
@@ -77,7 +77,7 @@ p.onclick=()=>{
 const c=v.getContext('2d');let ph=0,lt;
 (function d(n){
   const dt=lt?(n-lt)/1e3:0;lt=n;if(s)ph=(ph+Math.min(f.value*dt,.45))%1;const l=320*(f.value/20)**(Math.log(24/320)/Math.log(100));m.value='WAVELENGTH '+(343/f.value).toFixed(2)+' M';
-  c.fillStyle='#306230';c.fillRect(0,0,160,80);c.fillStyle='#9bbc0f';let py;
+  c.clearRect(0,0,160,80);c.fillStyle='#9bbc0f';let py;
   for(let x=0;x<160;x++){const u=ph-x*2/l,r=u-Math.floor(u),k=w.textContent,
     y=40-36*(k=='SINE'?Math.sin(2*Math.PI*r):k=='SQUARE'?(r<.5?1:-1):k=='SAWTOOTH'?2*r-1:1-4*Math.abs(r-.5))|0;
     py??=y;c.fillRect(x,Math.min(y,py),1,Math.abs(y-py)+1);py=y}
