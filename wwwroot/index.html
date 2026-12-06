@@ -13,6 +13,10 @@ audio{width:min(800px,90vw)}
 #k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;width:min(800px,92vw)}
 label{display:grid;font-size:12px;text-align:left}
 #k input{width:100%}
+#gr{touch-action:none}
+textarea,#vw{background:#000;color:#0f0;border:1px solid #0f0;font:14px monospace}
+textarea{width:min(800px,92vw)}
+#vw{width:4em}
 button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
 </style>
 </head>
@@ -22,6 +26,13 @@ button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px soli
 <input id="f" type="range" min="20" max="2000" value="440">
 <div><button id="w">sine</button><button id="p">play</button><button id="mic">mic</button><button id="rec">rec</button></div>
 <div><button id="ft">lowpass</button><button id="lt">lfo pitch</button></div>
+<canvas id="gr" width="800" height="300"></canvas>
+<textarea id="ex" rows="5" spellcheck="false">freq = 220*2^(floor(t*4)%8/12)
+cut = 0.6+0.3*sin(2*PI*t/4)
+o2 = 0.5
+dt = 10+20*abs(sin(t))</textarea>
+<output id="er"></output>
+<div>view 0–<input id="vw" type="number" value="8" min="1"> s <button id="run">run</button></div>
 <div id="k"></div>
 <audio id="pl" controls hidden></audio>
 <a id="dl" hidden>download recording</a>
@@ -65,7 +76,23 @@ rec.onclick=async()=>{
   if(!m)await micOn();const ch=[];R=new MediaRecorder(m.mediaStream);R.ondataavailable=e=>ch.push(e.data);
   R.onstop=()=>{const b=new Blob(ch,{type:ch[0]?.type}),u=URL.createObjectURL(b);pl.src=u;dl.href=u;dl.download='recording.'+(b.type.includes('mp4')?'m4a':'webm');pl.hidden=dl.hidden=false};
   R.start();rec.textContent='stop rec'};
-(function r(){
+const gx=gr.getContext('2d');let F,T0=0,T1=4,st,go=0;
+const comp=()=>{try{const L=ex.value.split('\n').map(l=>l.split('=')).filter(z=>z.length>1&&z[0].trim()),K=L.map(z=>z[0].trim());
+  F=new Function('t','with(Math){'+L.map(([v,...e])=>`var ${v.trim()}=(${e.join('=').replace(/\^/g,'**')});`).join('')+`return {${K}}}`);F(0);er.value=''}catch(e){er.value=e.message;F=null}};
+ex.oninput=comp;comp();
+const ap=v=>{for(const i in v){const y=v[i];if(!isFinite(y))continue;if(i=='freq'){if(s)s.slice(0,2).forEach(z=>z.frequency.value=y);o.value=Math.round(y)+' Hz'}
+  else{const el=document.getElementById('_'+i);if(el)el.value=y}}u()};
+run.onclick=()=>{if(go){go=0;run.textContent='run';if(s)p.onclick();return}go=1;st=performance.now();if(!s)p.onclick();run.textContent='stop run'};
+const tt=e=>{const b=gr.getBoundingClientRect();return Math.max(0,(e.clientX-b.left)/b.width*(+vw.value||8))};
+gr.onpointerdown=e=>{const a0=tt(e);T0=T1=a0;gr.onpointermove=e2=>{const b=tt(e2);T0=Math.min(a0,b);T1=Math.max(a0,b)}};
+gr.onpointerup=()=>{gr.onpointermove=null;if(T1-T0<.1)T1=T0+.1;st=performance.now()};
+const graph=()=>{const D=+vw.value||8,X=t=>t/D*800;gx.fillStyle='#000';gx.fillRect(0,0,800,300);gx.fillStyle='#030';gx.fillRect(X(T0),0,X(T1)-X(T0),300);
+  gx.font='22px monospace';gx.fillStyle='#0a0';gx.fillText(`read ${T0.toFixed(2)}-${T1.toFixed(2)} s`,500,290);if(!F)return;
+  try{const P=[];for(let i=0;i<200;i++)P.push(F(i/199*D));Object.keys(P[0]).forEach((k,j)=>{const Y=P.map(z=>z[k]),lo=Math.min(...Y),hi=Math.max(...Y);
+    gx.strokeStyle=gx.fillStyle=`hsl(${120+j*60},100%,65%)`;gx.lineWidth=2;gx.beginPath();Y.forEach((y,i)=>gx.lineTo(i/199*800,270-(y-lo)/(hi-lo||1)*250));gx.stroke();
+    gx.fillText(`${k} ${+lo.toFixed(2)}..${+hi.toFixed(2)}`,6,24+j*24)});
+  if(go){const tc=T0+((performance.now()-st)/1e3)%(T1-T0);gx.fillStyle='#fff';gx.fillRect(X(tc)-1,0,2,300);ap(F(tc))}}catch(e){er.value=e.message}};
+(function r(){graph();
   const row=new Uint8Array(C);
   if(n){n.getFloatTimeDomainData(d);n.getByteFrequencyData(q);for(let j=0;j<C;j++)row[j]=q[Math.min(2047,Math.round(20*1000**(j/(C-1))*4096/a.sampleRate))]}
   H.unshift(row);if(H.length>N)H.pop();
