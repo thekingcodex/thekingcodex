@@ -3,85 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TONE GEN</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p/index.css">
+<title>Tone Generator</title>
 <style>
-:root{--b:#306230;--up:-8px -8px 16px #4f8f46,8px 8px 16px #1a4420;--in:inset 6px 6px 12px #1a4420,inset -6px -6px 12px #4f8f46}
-*{margin:0;box-sizing:border-box;font:12px/2 'Press Start 2P',monospace}
-html{scroll-behavior:smooth}
-body{background:var(--b);color:#9bbc0f;text-align:center}
-section{min-height:100vh;display:grid;place-content:center;gap:32px;padding:48px 16px}
-h1{font-size:32px;color:var(--b);text-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
-h2{font-size:18px;text-shadow:2px 2px 4px #1a4420}
-svg{width:240px;shape-rendering:crispEdges}
-a,button{justify-self:center;padding:14px 20px;border:0;border-radius:16px;cursor:pointer;text-decoration:none;color:#9bbc0f;background:var(--b);box-shadow:var(--up)}
-a:active,button:active{box-shadow:var(--in)}
-canvas{image-rendering:pixelated;width:320px;height:160px;border-radius:16px;background:var(--b);box-shadow:var(--in)}
-.row{display:flex;flex-wrap:wrap;gap:40px;justify-content:center}
-ul{list-style:none;padding:24px;border-radius:16px;display:grid;gap:16px;box-shadow:var(--in)}
-li::before{content:'● '}
-.box{display:grid;gap:32px;padding:24px;border-radius:24px;width:min(368px,96vw);place-items:center;box-shadow:var(--up)}
-input{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:8px;background:var(--b);box-shadow:inset 3px 3px 6px #1a4420,inset -3px -3px 6px #4f8f46}
-input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--b);box-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
-input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--b);box-shadow:-3px -3px 6px #4f8f46,3px 3px 6px #1a4420}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;background:#000;color:#0f0;font:16px monospace}
+canvas{width:min(800px,100vw);border:1px solid #0f0}
+input{width:min(800px,90vw);accent-color:#0f0}
+button{margin:0 8px;padding:12px 24px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
 </style>
 </head>
 <body>
-<section>
-<svg viewBox="0 0 60 20"><path d="M0 16h10V4h10v12h10V4h10v12h10V4h10" fill="none" stroke="#9bbc0f" stroke-width="2"/></svg>
-<h1>TONE GEN</h1>
-<p>MAKE SOUND.<br>8-BIT STYLE.</p>
-<a href="#gen">▼ START ▼</a>
-</section>
-<section>
-<h2>FEATURES</h2>
-<ul>
-<li>4 WAVES</li>
-<li>20 - 2000 HZ</li>
-<li>WORKS ON PHONE</li>
-<li>NO INSTALL</li>
-</ul>
-</section>
-<section id="gen">
-<h2>PLAY</h2>
-<div class="row">
-<div class="box">
-<output id="o">440 HZ</output>
+<canvas id="c" width="800" height="400"></canvas>
+<output id="o">440 Hz</output>
 <input id="f" type="range" min="20" max="2000" value="440">
-<button id="w">SQUARE</button>
-<button id="p">PLAY</button>
-</div>
-<div class="box">
-<canvas id="v" width="160" height="80"></canvas>
-<output id="m"></output>
-</div>
-</div>
-</section>
-<section>
-<h2>HOW TO</h2>
-<ul>
-<li>1. SLIDE = PITCH</li>
-<li>2. TAP WAVE = SOUND</li>
-<li>3. TAP PLAY</li>
-</ul>
-<a href="#gen">▲ BACK ▲</a>
-</section>
+<div><button id="w">sine</button><button id="p">play</button></div>
 <script>
-const W=['square','sawtooth','triangle','sine'];let a,s;
-f.oninput=()=>{o.value=f.value+' HZ';if(s)s.frequency.value=f.value};
-w.onclick=()=>{w.textContent=W[(W.indexOf(w.textContent.toLowerCase())+1)%4].toUpperCase();if(s)s.type=w.textContent.toLowerCase()};
+const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),d=new Float32Array(4096);let a,s,g,n;
+f.oninput=()=>{o.value=f.value+' Hz';if(s)s.frequency.value=f.value};
+w.onclick=()=>{w.textContent=W[(W.indexOf(w.textContent)+1)%4];if(s)s.type=w.textContent};
 p.onclick=()=>{
-  if(s){s.stop();s=null;p.textContent='PLAY';return}
-  a??=new AudioContext();s=a.createOscillator();const g=a.createGain();g.gain.value=.2;
-  s.type=w.textContent.toLowerCase();s.frequency.value=f.value;s.connect(g).connect(a.destination);s.start();p.textContent='STOP'};
-const c=v.getContext('2d');let ph=0,lt;
-(function d(n){
-  const dt=lt?(n-lt)/1e3:0;lt=n;if(s)ph=(ph+Math.min(f.value*dt,.45))%1;const l=320*(f.value/20)**(Math.log(24/320)/Math.log(100));m.value='WAVELENGTH '+(343/f.value).toFixed(2)+' M';
-  c.clearRect(0,0,160,80);c.fillStyle='#9bbc0f';let py;
-  for(let x=0;x<160;x++){const u=ph-x*2/l,r=u-Math.floor(u),k=w.textContent,
-    y=40-36*(k=='SINE'?Math.sin(2*Math.PI*r):k=='SQUARE'?(r<.5?1:-1):k=='SAWTOOTH'?2*r-1:1-4*Math.abs(r-.5))|0;
-    py??=y;c.fillRect(x,Math.min(y,py),1,Math.abs(y-py)+1);py=y}
-  requestAnimationFrame(d)})();
+  if(s){s.stop();s=null;p.textContent='play';return}
+  if(!a){a=new AudioContext();g=a.createGain();g.gain.value=.2;n=a.createAnalyser();n.fftSize=4096;g.connect(n).connect(a.destination)}
+  s=a.createOscillator();s.type=w.textContent;s.frequency.value=f.value;s.connect(g);s.start();p.textContent='stop'};
+(function r(){
+  if(n)n.getFloatTimeDomainData(d);let t=1;while(t<2048&&!(d[t-1]<0&&d[t]>=0))t++;if(t>=2048)t=0;
+  x.shadowBlur=0;x.fillStyle='#000';x.fillRect(0,0,800,400);x.strokeStyle='#030';x.lineWidth=1;x.beginPath();
+  for(let i=1;i<10;i++){x.moveTo(i*80,0);x.lineTo(i*80,400)}for(let i=1;i<8;i++){x.moveTo(0,i*50);x.lineTo(800,i*50)}x.stroke();
+  x.strokeStyle='#0f0';x.lineWidth=2;x.shadowColor='#0f0';x.shadowBlur=8;x.beginPath();
+  for(let i=0;i<2048;i++)x.lineTo(i*800/2048,200-d[t+i]*900);x.stroke();requestAnimationFrame(r)})();
 </script>
 </body>
 </html>
