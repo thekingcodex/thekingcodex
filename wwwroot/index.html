@@ -13,7 +13,7 @@ audio{width:min(800px,90vw)}
 #k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;width:min(800px,92vw)}
 label{display:grid;font-size:12px;text-align:left}
 #k input{width:100%}
-#gr{touch-action:none}
+#gr{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 textarea,#vw{background:#000;color:#0f0;border:1px solid #0f0;font:14px monospace}
 textarea{width:min(800px,92vw)}
 #vw{width:4em}
@@ -32,7 +32,7 @@ cut = 0.6+0.3*sin(2*PI*t/4)
 o2 = 0.5
 dt = 10+20*abs(sin(t))</textarea>
 <output id="er"></output>
-<div>view 0–<input id="vw" type="number" value="8" min="1"> s <button id="run">run</button> <button id="md">drag: region</button></div>
+<div>view 0–<input id="vw" type="number" value="8" min="1"> s <button id="run">run</button></div>
 <div><button id="pb">Bach: C minor prelude</button><button id="pf">Kunst der Fuge</button></div>
 <div id="k"></div>
 <audio id="pl" controls hidden></audio>
@@ -119,11 +119,16 @@ const ap=v=>{for(const i in v){const y=v[i];if(!isFinite(y))continue;if(i=='freq
 run.onclick=()=>{if(go){go=0;run.textContent='run';if(s)p.onclick();return}init();go=1;st=performance.now();u0=-.001;if(!s&&F&&'freq'in F(0))p.onclick();run.textContent='stop run'};
 const tt=e=>{const b=gr.getBoundingClientRect();return Math.max(0,(e.clientX-b.left)/b.width*(+vw.value||8))};
 const LF=Math.log(1000),FY=f=>390-Math.log(f/20)/LF*380,YF=y=>20*1000**((390-y)/380);
-md.onclick=()=>md.textContent=md.textContent[0]=='d'?'tap: place':'drag: region';
-gr.onpointerdown=e=>{if(md.textContent[0]=='t'){const b=gr.getBoundingClientRect(),t=tt(e),y=(e.clientY-b.top)/b.height*400,D=+vw.value||8,
-  i=E.findIndex(([u,,f])=>Math.abs((u-t)/D*800)<12&&Math.abs(FY(f)-y)<12);if(i>=0)E.splice(i,1);else E.push([t,.25,YF(y),'free']);return}
-  const a0=tt(e);T0=T1=a0;gr.onpointermove=e2=>{const b=tt(e2);T0=Math.min(a0,b);T1=Math.max(a0,b)}};
-gr.onpointerup=()=>{gr.onpointermove=null;if(T1-T0<.1)T1=T0+.1;st=performance.now();u0=-.001};
+let pd=null;gr.oncontextmenu=e=>e.preventDefault();
+const at=e=>{const b=gr.getBoundingClientRect();return[tt(e),(e.clientY-b.top)/b.height*400,e.clientX,e.clientY]};
+gr.onpointerdown=e=>{gr.setPointerCapture(e.pointerId);const[t,y,cx,cy]=at(e);
+  pd={t,y,cx,cy,m:0,ev:null,h:setTimeout(()=>{if(pd&&!pd.m){pd.ev=[t,.25,YF(y),'free'];E.push(pd.ev);navigator.vibrate?.(20)}},350)}};
+gr.onpointermove=e=>{if(!pd)return;const[t,,cx,cy]=at(e);if(pd.ev){pd.ev[1]=Math.max(.05,t-pd.ev[0]);return}
+  if(!pd.m&&Math.hypot(cx-pd.cx,cy-pd.cy)>8){pd.m=1;clearTimeout(pd.h)}if(pd.m){T0=Math.min(pd.t,t);T1=Math.max(pd.t,t)}};
+gr.onpointerup=gr.onpointercancel=()=>{if(!pd)return;clearTimeout(pd.h);
+  if(pd.m){if(T1-T0<.1)T1=T0+.1;st=performance.now();u0=-.001}
+  else if(!pd.ev){const D=+vw.value||8,i=E.findIndex(([u,,f])=>Math.abs((u-pd.t)/D*800)<24&&Math.abs(FY(f)-pd.y)<24);if(i>=0)E.splice(i,1);else E.push([pd.t,.25,YF(pd.y),'free'])}
+  pd=null};
 const graph=()=>{const D=+vw.value||8,X=t=>t/D*800;gx.fillStyle='#000';gx.fillRect(0,0,800,400);gx.fillStyle='#020';gx.fillRect(X(T0),0,X(T1)-X(T0),400);
   gx.font='20px monospace';gx.lineWidth=1;for(let k=10;k<=20000;k*=10)for(const m of[1,2,3,4,5,6,7,8,9]){const f=k*m;if(f<20||f>20000)continue;const y=FY(f),M=m==1||m==2||m==5;
     gx.strokeStyle=M?'#064':'#023';gx.beginPath();gx.moveTo(0,y);gx.lineTo(800,y);gx.stroke();if(M){gx.fillStyle='#0a6';gx.fillText(f<1e3?f+' Hz':f/1e3+' kHz',4,y-3)}}
