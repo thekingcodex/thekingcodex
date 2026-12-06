@@ -75,11 +75,11 @@ p.onclick=()=>{
   if(s){s.stop();s=null;p.textContent='PLAY';return}
   a??=new AudioContext();s=a.createOscillator();const g=a.createGain();g.gain.value=.2;
   s.type=w.textContent.toLowerCase();s.frequency.value=f.value;s.connect(g).connect(a.destination);s.start();p.textContent='STOP'};
-const c=v.getContext('2d');let t=0;
-(function d(){
-  if(s)t=a.currentTime;const l=343/f.value*3779.5;m.value='WAVELENGTH '+(343/f.value).toFixed(2)+' M';
+const c=v.getContext('2d');let ph=0,lt;
+(function d(n){
+  const dt=lt?(n-lt)/1e3:0;lt=n;if(s)ph=(ph+Math.min(f.value*dt,.45))%1;const l=320*(f.value/20)**(Math.log(24/320)/Math.log(100));m.value='WAVELENGTH '+(343/f.value).toFixed(2)+' M';
   c.fillStyle='#0f380f';c.fillRect(0,0,80,40);c.fillStyle='#9bbc0f';let py;
-  for(let x=0;x<80;x++){const u=f.value*t-x*4/l,r=u-Math.floor(u),k=w.textContent,
+  for(let x=0;x<80;x++){const u=ph-x*4/l,r=u-Math.floor(u),k=w.textContent,
     y=20-17*(k=='SINE'?Math.sin(2*Math.PI*r):k=='SQUARE'?(r<.5?1:-1):k=='SAWTOOTH'?2*r-1:1-4*Math.abs(r-.5))|0;
     py??=y;c.fillRect(x,Math.min(y,py),1,Math.abs(y-py)+1);py=y}
   requestAnimationFrame(d)})();
