@@ -8,28 +8,39 @@
 body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;background:#000;color:#0f0;font:16px monospace}
 canvas{width:min(800px,100vw);border:1px solid #0f0}
 input{width:min(800px,90vw);accent-color:#0f0}
-button{margin:0 8px;padding:12px 24px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
+button{margin:0 6px;padding:12px 18px;background:#000;color:#0f0;border:1px solid #0f0;font:inherit}
 </style>
 </head>
 <body>
-<canvas id="c" width="800" height="400"></canvas>
+<canvas id="c" width="800" height="560"></canvas>
 <output id="o">440 Hz</output>
 <input id="f" type="range" min="20" max="2000" value="440">
-<div><button id="w">sine</button><button id="p">play</button></div>
+<div><button id="w">sine</button><button id="p">play</button><button id="mic">mic</button></div>
 <script>
-const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),d=new Float32Array(4096);let a,s,g,n;
+const W=['sine','square','sawtooth','triangle'],x=c.getContext('2d'),N=48,C=160,d=new Float32Array(4096),q=new Uint8Array(2048),H=[];let a,s,g,n,m;
+const init=()=>{if(a)return;a=new AudioContext();g=a.createGain();g.gain.value=.2;n=a.createAnalyser();n.fftSize=4096;g.connect(a.destination);g.connect(n)};
 f.oninput=()=>{o.value=f.value+' Hz';if(s)s.frequency.value=f.value};
 w.onclick=()=>{w.textContent=W[(W.indexOf(w.textContent)+1)%4];if(s)s.type=w.textContent};
 p.onclick=()=>{
   if(s){s.stop();s=null;p.textContent='play';return}
-  if(!a){a=new AudioContext();g=a.createGain();g.gain.value=.2;n=a.createAnalyser();n.fftSize=4096;g.connect(n).connect(a.destination)}
-  s=a.createOscillator();s.type=w.textContent;s.frequency.value=f.value;s.connect(g);s.start();p.textContent='stop'};
+  init();s=a.createOscillator();s.type=w.textContent;s.frequency.value=f.value;s.connect(g);s.start();p.textContent='stop'};
+mic.onclick=async()=>{
+  init();if(m){m.mediaStream.getTracks().forEach(t=>t.stop());m.disconnect();m=null;mic.textContent='mic';return}
+  m=a.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({audio:true}));m.connect(n);mic.textContent='mic off'};
 (function r(){
-  if(n)n.getFloatTimeDomainData(d);let t=1;while(t<2048&&!(d[t-1]<0&&d[t]>=0))t++;if(t>=2048)t=0;
-  x.shadowBlur=0;x.fillStyle='#000';x.fillRect(0,0,800,400);x.strokeStyle='#030';x.lineWidth=1;x.beginPath();
-  for(let i=1;i<10;i++){x.moveTo(i*80,0);x.lineTo(i*80,400)}for(let i=1;i<8;i++){x.moveTo(0,i*50);x.lineTo(800,i*50)}x.stroke();
+  const row=new Uint8Array(C);
+  if(n){n.getFloatTimeDomainData(d);n.getByteFrequencyData(q);for(let j=0;j<C;j++)row[j]=q[Math.min(2047,Math.round(20*1000**(j/(C-1))*4096/a.sampleRate))]}
+  H.unshift(row);if(H.length>N)H.pop();
+  x.fillStyle='#000';x.fillRect(0,0,800,560);
+  for(let k=H.length-1;k>=0;k--){const z=k/N,sc=1-.6*z,y=400-260*z,L=400-380*sc;
+    x.beginPath();x.moveTo(L,y);for(let j=0;j<C;j++)x.lineTo(L+j*760*sc/(C-1),y-H[k][j]*sc*.8);x.lineTo(L+760*sc,y);
+    x.fill();x.strokeStyle=`rgba(0,255,0,${1-z})`;x.lineWidth=1;x.stroke();x.fillStyle='#000'}
+  x.fillStyle='#0a0';x.font='12px monospace';
+  for(const k of [100,1000,10000])x.fillText(k<1e3?k+' Hz':k/1e3+' kHz',20+760*Math.log(k/20)/Math.log(1000),420);
+  let t=1;while(t<2048&&!(d[t-1]<0&&d[t]>=0))t++;if(t>=2048)t=0;
   x.strokeStyle='#0f0';x.lineWidth=2;x.shadowColor='#0f0';x.shadowBlur=8;x.beginPath();
-  for(let i=0;i<2048;i++)x.lineTo(i*800/2048,200-d[t+i]*900);x.stroke();requestAnimationFrame(r)})();
+  for(let i=0;i<2048;i++)x.lineTo(20+i*760/2048,490-d[t+i]*300);x.stroke();x.shadowBlur=0;x.fillStyle='#000';
+  requestAnimationFrame(r)})();
 </script>
 </body>
 </html>
